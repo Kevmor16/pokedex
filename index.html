@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokedex - Pokemon Database</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            padding-top: 20px;
+            padding-bottom: 20px;
+        }
+        .pokedex-card {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+        .pokedex-card:hover {
+            transform: translateY(-5px);
+        }
+        .pokemon-type {
+            border-radius: 20px;
+            padding: 5px 15px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+        .search-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .pokemon-img {
+            max-height: 200px;
+            object-fit: contain;
+            transition: transform 0.3s;
+        }
+        .pokemon-img:hover {
+            transform: scale(1.05);
+        }
+        .type-normal { background-color: #A8A878; color: white; }
+        .type-fire { background-color: #F08030; color: white; }
+        .type-water { background-color: #6890F0; color: white; }
+        .type-electric { background-color: #F8D030; color: black; }
+        .type-grass { background-color: #78C850; color: white; }
+        .type-ice { background-color: #98D8D8; color: black; }
+        .type-fighting { background-color: #C03028; color: white; }
+        .type-poison { background-color: #A040A0; color: white; }
+        .type-ground { background-color: #E0C068; color: black; }
+        .type-flying { background-color: #A890F0; color: white; }
+        .type-psychic { background-color: #F85888; color: white; }
+        .type-bug { background-color: #A8B820; color: white; }
+        .type-rock { background-color: #B8A038; color: white; }
+        .type-ghost { background-color: #705898; color: white; }
+        .type-dark { background-color: #705848; color: white; }
+        .type-dragon { background-color: #7038F8; color: white; }
+        .type-steel { background-color: #B8B8D0; color: black; }
+        .type-fairy { background-color: #EE99AC; color: black; }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .pokeball-spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #ff0000;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .pokemon-card {
+            cursor: pointer;
+            height: 100%;
+        }
+        .pokemon-id {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(0,0,0,0.1);
+            border-radius: 10px;
+            padding: 5px 10px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="text-center mb-4">
+            <h1 class="text-white display-4 fw-bold">
+                <i class="fas fa-cube me-2"></i>Pokedex
+            </h1>
+            <p class="text-white lead">Explore the world of Pokemon</p>
+        </div>
+
+        <div class="search-container">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="input-group">
+                        <input type="text" id="searchInput" class="form-control form-control-lg" placeholder="Search for a Pokemon by name or number...">
+                        <button class="btn btn-primary" type="button" id="searchButton">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="pokeball-spinner mb-3"></div>
+            <p class="text-white">Loading Pokemon data...</p>
+        </div>
+
+        <div class="row" id="pokemonContainer">
+            <!-- Pokemon cards will be loaded here by JavaScript -->
+        </div>
+
+        <div class="text-center mt-4">
+            <button class="btn btn-outline-light" id="loadMoreBtn">Load More Pokemon</button>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <script>
+        // Pokedex application JavaScript
+        $(document).ready(function() {
+            // Initialize with first 20 Pokemon
+            loadPokemon();
+            
+            // Search functionality
+            $('#searchButton').click(function() {
+                const query = $('#searchInput').val().trim();
+                if (query) {
+                    searchPokemon(query);
+                }
+            });
+            
+            // Search on Enter key
+            $('#searchInput').keypress(function(e) {
+                if (e.which === 13) { // Enter key
+                    const query = $(this).val().trim();
+                    if (query) {
+                        searchPokemon(query);
+                    }
+                }
+            });
+            
+            // Load more Pokemon
+            let offset = 20;
+            $('#loadMoreBtn').click(function() {
+                loadMorePokemon(offset);
+                offset += 20;
+            });
+            
+            // Add smooth scrolling for better UX
+            $(window).scroll(function() {
+                if ($(this).scrollTop() > 100) {
+                    $('#loadMoreBtn').fadeIn();
+                } else {
+                    $('#loadMoreBtn').fadeOut();
+                }
+            });
+        });
+        
+        // Function to load initial Pokemon
+        function loadPokemon() {
+            showLoading();
+            $.ajax({
+                url: 'api.php',
+                method: 'GET',
+                data: {
+                    limit: 20,
+                    offset: 0
+                },
+                success: function(response) {
+                    hideLoading();
+                    if (response.error) {
+                        showAlert(response.error, 'danger');
+                        return;
+                    }
+                    displayPokemon(response);
+                },
+                error: function(xhr, status, error) {
+                    hideLoading();
+                    showAlert('Error loading Pokemon: ' + error, 'danger');
+                }
+            });
+        }
+        
+        // Function to search Pokemon
+        function searchPokemon(query) {
+            showLoading();
+            $.ajax({
+                url: 'api.php',
+                method: 'GET',
+                data: {
+                    name: query
+                },
+                success: function(response) {
+                    hideLoading();
+                    if (response.error) {
+                        showAlert(response.error, 'danger');
+                        return;
+                    }
+                    displayPokemon([response]); // Single Pokemon
+                },
+                error: function(xhr, status, error) {
+                    hideLoading();
+                    showAlert('Error searching Pokemon: ' + error, 'danger');
+                }
+            });
+        }
+        
+        // Function to load more Pokemon
+        function loadMorePokemon(offset) {
+            showLoading();
+            $.ajax({
+                url: 'api.php',
+                method: 'GET',
+                data: {
+                    limit: 20,
+                    offset: offset
+                },
+                success: function(response) {
+                    hideLoading();
+                    if (response.error) {
+                        showAlert(response.error, 'danger');
+                        return;
+                    }
+                    displayPokemon(response, true); // Append to existing
+                },
+                error: function(xhr, status, error) {
+                    hideLoading();
+                    showAlert('Error loading more Pokemon: ' + error, 'danger');
+                }
+            });
+        }
+        
+        // Function to display Pokemon
+        function displayPokemon(pokemonList, append = false) {
+            const container = $('#pokemonContainer');
+            
+            if (!append) {
+                container.empty(); // Clear existing if not appending
+            }
+            
+            if (pokemonList.length === 0) {
+                showAlert('No Pokemon found', 'warning');
+                return;
+            }
+            
+            $.each(pokemonList, function(index, pokemon) {
+                const typesHtml = pokemon.types.map(type => 
+                    `<span class="pokemon-type type-${type.type.name} me-1">${type.type.name}</span>`
+                ).join('');
+                
+                const card = `
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card pokedex-card pokemon-card h-100" data-pokemon-id="${pokemon.id}" data-pokemon-name="${pokemon.name}">
+                        <div class="position-relative">
+                            <div class="pokemon-id">#${String(pokemon.id).padStart(3, '0')}</div>
+                            <img src="${pokemon.image}" class="card-img-top pokemon-img" alt="${pokemon.name}">
+                        </div>
+                        <div class="card-body text-center">
+                            <h5 class="card-title text-capitalize">${pokemon.name}</h5>
+                            <div class="pokemon-types mb-2">
+                                ${typesHtml}
+                            </div>
+                            <div class="pokemon-stats">
+                                <p class="mb-1"><strong>Height:</strong> ${pokemon.height/10} m</p>
+                                <p class="mb-0"><strong>Weight:</strong> ${pokemon.weight/10} kg</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+                
+                container.append(card);
+            });
+            
+            // Add click event to cards
+            $('.pokemon-card').off('click').on('click', function() {
+                const pokemonId = $(this).data('pokemon-id');
+                const pokemonName = $(this).data('pokemon-name');
+                showPokemonDetails(pokemonId, pokemonName);
+            });
+        }
+        
+        // Function to show Pokemon details in a modal
+        function showPokemonDetails(id, name) {
+            // Create a modal for detailed view
+            const modalHtml = `
+            <div class="modal fade" id="pokemonModal" tabindex="-1" aria-labelledby="pokemonModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title text-capitalize" id="pokemonModalLabel">${name} (#${String(id).padStart(3, '0')})</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="text-center mb-4">
+                                <img id="modalPokemonImg" src="" class="img-fluid" alt="${name}" style="max-height: 300px;">
+                            </div>
+                            <div id="modalPokemonDetails"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+            
+            // Remove any existing modal
+            $('#pokemonModal').remove();
+            
+            // Add the new modal to the body
+            $('body').append(modalHtml);
+            
+            // Show loading while fetching details
+            $('#modalPokemonDetails').html('<div class="text-center"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+            
+            // Show the modal
+            const modal = new bootstrap.Modal(document.getElementById('pokemonModal'));
+            modal.show();
+            
+            // Fetch detailed Pokemon data
+            $.ajax({
+                url: 'api.php',
+                method: 'GET',
+                data: {
+                    name: id
+                },
+                success: function(response) {
+                    if (response.error) {
+                        $('#modalPokemonDetails').html(`<p class="text-danger">${response.error}</p>`);
+                        return;
+                    }
+                    
+                    // Update the image
+                    $('#modalPokemonImg').attr('src', response.image);
+                    
+                    // Build detailed content
+                    let typesHtml = '';
+                    response.types.forEach(type => {
+                        typesHtml += `<span class="pokemon-type type-${type.type.name} me-1">${type.type.name}</span>`;
+                    });
+                    
+                    let statsHtml = '<h6>Stats:</h6><ul class="list-group list-group-flush mb-3">';
+                    response.stats.forEach(stat => {
+                        statsHtml += `<li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="text-capitalize">${stat.name.replace('-', ' ')}</span>
+                            <span class="badge bg-secondary">${stat.value}</span>
+                        </li>`;
+                    });
+                    statsHtml += '</ul>';
+                    
+                    let abilitiesHtml = '<h6>Abilities:</h6><ul class="list-group list-group-flush mb-3">';
+                    response.abilities.forEach(ability => {
+                        abilitiesHtml += `<li class="list-group-item">${ability.name.replace('-', ' ')}</li>`;
+                    });
+                    abilitiesHtml += '</ul>';
+                    
+                    const content = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Details:</h6>
+                            <ul class="list-group mb-3">
+                                <li class="list-group-item"><strong>Height:</strong> ${response.height/10} m</li>
+                                <li class="list-group-item"><strong>Weight:</strong> ${response.weight/10} kg</li>
+                                <li class="list-group-item"><strong>Types:</strong> ${typesHtml}</li>
+                            </ul>
+                            ${abilitiesHtml}
+                        </div>
+                        <div class="col-md-6">
+                            ${statsHtml}
+                        </div>
+                    </div>`;
+                    
+                    $('#modalPokemonDetails').html(content);
+                },
+                error: function(xhr, status, error) {
+                    $('#modalPokemonDetails').html(`<p class="text-danger">Error loading details: ${error}</p>`);
+                }
+            });
+        }
+        
+        // Show alert function
+        function showAlert(message, type) {
+            // Remove existing alerts
+            $('.alert').remove();
+            
+            const alertHtml = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>`;
+            
+            $('.search-container').before(alertHtml);
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                $('.alert').fadeOut();
+            }, 5000);
+        }
+        
+        // Show loading spinner
+        function showLoading() {
+            $('#loading').show();
+        }
+        
+        // Hide loading spinner
+        function hideLoading() {
+            $('#loading').hide();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+    "name": "pokedex/pokemon-app",
+    "description": "A PHP Pokedex application using Bootstrap 5 and Guzzle",
+    "type": "project",
+    "require": {
+        "guzzlehttp/guzzle": "^7.4",
+        "slim/slim": "^4.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "Pokedex\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Developer",
+            "email": "developer@example.com"
+        }
+    ]
+}
